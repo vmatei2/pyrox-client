@@ -3,6 +3,10 @@
 User-visible updates to the Python package, race data and reporting service.
 Data updates do not require a Python package upgrade unless stated otherwise.
 
+## 2026-12-30 — 2026 Helsinki results
+
+- Added 2026 Helsinki (Season 9) to the Python client data: 3,672 results from Friday and Saturday. No results are published for Sunday yet. The hosted API and MCP server don't include it yet.
+
 ## 2026-12-30 — Challenger filters in the MCP server
 
 - The hosted MCP tools now accept `challenger` and `challenger_doubles` as division filters.
