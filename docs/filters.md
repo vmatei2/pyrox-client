@@ -16,7 +16,7 @@ race = client.get_race(
 ```
 
 Supported divisions are `open`, `pro`, `doubles`, `pro_doubles`, `relay`,
-`adaptive`, `elite` and `elite_doubles`.
+`adaptive`, `elite`, `elite_doubles`, `challenger` and `challenger_doubles`.
 
 Notes:
 - Values are case-sensitive in the underlying parquet filter; prefer lowercase.

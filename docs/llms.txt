@@ -6,7 +6,7 @@
 > races as pandas DataFrames, and a public, read-only MCP server that lets AI
 > assistants answer questions about HYROX results directly.
 
-**Status:** the Python client is available, with races up to 17 October 2026. New races aren't being added for now. The hosted MCP server and REST API serve the same data.
+**Status:** the Python client is available, including 2026 London Excel (published 28 December 2026). New races aren't being added automatically for now. The hosted MCP server and REST API serve the same data.
 
 ## Access points
 
