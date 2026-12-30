@@ -131,9 +131,10 @@ assuming a column is always present.
 ## Divisions
 
 The supported division vocabulary is `open`, `pro`, `doubles`, `pro_doubles`,
-`relay`, `adaptive`, `elite` and `elite_doubles`. Which of them appear in any given race depends on what
+`relay`, `adaptive`, `elite`, `elite_doubles`, `challenger` and
+`challenger_doubles`. Which of them appear in any given race depends on what
 that event ran, so check with `list_filters` or by inspecting
-`df["division"].unique()` rather than assuming all eight are present.
+`df["division"].unique()` rather than assuming all are present.
 
 Elite singles (`elite`) and Elite doubles (`elite_doubles`) are separate from
 `pro` and `pro_doubles`. They are available only at events that held those
@@ -147,8 +148,9 @@ combined percentile misleads.
 
 ## How often it updates
 
-New results aren't being added for now. The published data covers races up to
-17 October 2026. The hosted REST and MCP service serves the same data.
+New results aren't being added automatically for now. The published data
+includes 2026 London Excel (published 28 December 2026). The hosted REST and MCP
+service serves the same data.
 
 That's the server side. The Python client also caches locally, on top of
 that: races and the manifest for 2 hours, a full season for 1 hour. If you're

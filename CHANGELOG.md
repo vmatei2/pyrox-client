@@ -3,6 +3,15 @@
 User-visible updates to the Python package, race data and reporting service.
 Data updates do not require a Python package upgrade unless stated otherwise.
 
+## 2026-12-30 — Challenger filters in the MCP server
+
+- The hosted MCP tools now accept `challenger` and `challenger_doubles` as division filters.
+
+## 2026-12-28 — 2026 London Excel results
+
+- Added 2026 London Excel (Season 9): 25,239 results across seven day events, including the new `challenger` and `challenger_doubles` divisions.
+- Verified fresh downloads through the public CDN. Python client 0.2.7 needs no upgrade; use `use_cache=False` to refresh cached race data. The hosted API and MCP server also include the race.
+
 ## 2026-11-15 — Python client, API and MCP available again
 
 - Python client data downloads are available again, covering races up to 17 October 2026. New races aren't being added for now.

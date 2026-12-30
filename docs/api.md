@@ -71,7 +71,8 @@ Key behaviors:
     2025 in one DataFrame.
 
 The supported division vocabulary is `open`, `pro`, `doubles`, `pro_doubles`,
-`relay`, `adaptive`, `elite` and `elite_doubles`. Which of them show up depends on what the race actually
+`relay`, `adaptive`, `elite`, `elite_doubles`, `challenger` and
+`challenger_doubles`. Which of them show up depends on what the race actually
 ran, so check `df["division"].unique()` rather than assuming.
 
 Elite singles and doubles are separate from `pro` and `pro_doubles`. Published
