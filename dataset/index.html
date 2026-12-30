@@ -1696,9 +1696,10 @@ assume a column name from one surface exists on the other; see
 assuming a column is always present.</p>
 <h2 id="divisions">Divisions<a class="headerlink" href="#divisions" title="Permanent link">&para;</a></h2>
 <p>The supported division vocabulary is <code>open</code>, <code>pro</code>, <code>doubles</code>, <code>pro_doubles</code>,
-<code>relay</code>, <code>adaptive</code>, <code>elite</code> and <code>elite_doubles</code>. Which of them appear in any given race depends on what
+<code>relay</code>, <code>adaptive</code>, <code>elite</code>, <code>elite_doubles</code>, <code>challenger</code> and
+<code>challenger_doubles</code>. Which of them appear in any given race depends on what
 that event ran, so check with <code>list_filters</code> or by inspecting
-<code>df["division"].unique()</code> rather than assuming all eight are present.</p>
+<code>df["division"].unique()</code> rather than assuming all are present.</p>
 <p>Elite singles (<code>elite</code>) and Elite doubles (<code>elite_doubles</code>) are separate from
 <code>pro</code> and <code>pro_doubles</code>. They are available only at events that held those
 competitions. Published fractional seconds are preserved in numeric minutes,
@@ -1708,8 +1709,9 @@ and missing source splits remain missing. See the
 aren't doing the same work, so a combined average benchmarks nothing and a
 combined percentile misleads.</p>
 <h2 id="how-often-it-updates">How often it updates<a class="headerlink" href="#how-often-it-updates" title="Permanent link">&para;</a></h2>
-<p>New results aren't being added for now. The published data covers races up to
-17 October 2026. The hosted REST and MCP service serves the same data.</p>
+<p>New results aren't being added automatically for now. The published data
+includes 2026 London Excel (published 28 December 2026). The hosted REST and MCP
+service serves the same data.</p>
 <p>That's the server side. The Python client also caches locally, on top of
 that: races and the manifest for 2 hours, a full season for 1 hour. If you're
 after this week's publish and it isn't showing up yet, don't wait out the TTL

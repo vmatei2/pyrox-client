@@ -1414,7 +1414,8 @@ edition. Omitting <code>year</code> intentionally returns both Paris 2024 and Pa
 2025 in one DataFrame.</p>
 </div>
 <p>The supported division vocabulary is <code>open</code>, <code>pro</code>, <code>doubles</code>, <code>pro_doubles</code>,
-<code>relay</code>, <code>adaptive</code>, <code>elite</code> and <code>elite_doubles</code>. Which of them show up depends on what the race actually
+<code>relay</code>, <code>adaptive</code>, <code>elite</code>, <code>elite_doubles</code>, <code>challenger</code> and
+<code>challenger_doubles</code>. Which of them show up depends on what the race actually
 ran, so check <code>df["division"].unique()</code> rather than assuming.</p>
 <p>Elite singles and doubles are separate from <code>pro</code> and <code>pro_doubles</code>. Published
 fractional seconds are preserved in numeric minutes; missing source splits stay
