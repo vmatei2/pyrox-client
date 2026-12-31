@@ -5,12 +5,11 @@ package and a REST/MCP reporting service. This page is the engineering map for h
 describes durable boundaries and operating contracts; the source remains the
 authority.
 
-**Status (2026-12-28):** the Python client's CDN path (manifest and Parquet)
-is live and includes 2026 London Excel (published 28 December 2026). The
-producer's scraper workflow remains disabled, so new races aren't being added
-automatically. The hosted REST API and MCP server serve the same data: the Fly
-app autostarts and sleeps when idle, and Deploy API and Refresh Data are
-enabled.
+**Status (2026-12-31):** the Python client's CDN path (manifest and Parquet)
+is live, and new races are collected weekly, on Tuesdays. The hosted REST API and
+MCP server pick up new data at the next Refresh Data run, so they can trail the
+Python client: the Fly app autostarts and sleeps when idle, and Deploy API and
+Refresh Data are enabled. See the [changelog](../CHANGELOG.md) for the races added.
 
 Use [README.md](../README.md) and [docs/](../docs/) for user-facing guides,
 maintenance runbooks, and architecture decisions. When documentation and code

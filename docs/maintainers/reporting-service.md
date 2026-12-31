@@ -88,7 +88,7 @@ The DuckDB artifact is built and published by the `hyrox_analysis` repository
 producer owns `latest.json`, which is a candidate pointer rather than the live
 service contract.
 
-At 08:00 UTC Friday to Wednesday, the morning after each nightly producer run,
+The producer runs weekly, on Tuesdays at 12:00 UTC. At 08:00 UTC Friday to Wednesday,
 `.github/workflows/refresh-data.yml` reads the
 candidate and `deploy-current.json` directly from S3. It validates both with
 the consumer's pointer parser and exits without touching Fly when their SHA-256
