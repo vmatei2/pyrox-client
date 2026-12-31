@@ -148,9 +148,11 @@ combined percentile misleads.
 
 ## How often it updates
 
-New results aren't being added automatically for now. The published data
-includes 2026 London Excel (published 28 December 2026). The hosted REST and MCP
-service serves the same data.
+New race results are collected weekly, on Tuesdays. They reach the Python client
+first, and the hosted REST and MCP service usually by the next day. Some races held
+between mid-October and December 2026 are still missing. The
+[changelog](https://github.com/vmatei2/pyrox-client/blob/main/CHANGELOG.md) lists the
+races added.
 
 That's the server side. The Python client also caches locally, on top of
 that: races and the manifest for 2 hours, a full season for 1 hour. If you're
