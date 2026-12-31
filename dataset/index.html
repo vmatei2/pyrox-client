@@ -1709,9 +1709,11 @@ and missing source splits remain missing. See the
 aren't doing the same work, so a combined average benchmarks nothing and a
 combined percentile misleads.</p>
 <h2 id="how-often-it-updates">How often it updates<a class="headerlink" href="#how-often-it-updates" title="Permanent link">&para;</a></h2>
-<p>New results aren't being added automatically for now. The published data
-includes 2026 London Excel (published 28 December 2026). The hosted REST and MCP
-service serves the same data.</p>
+<p>New race results are collected weekly, on Tuesdays. They reach the Python client
+first, and the hosted REST and MCP service usually by the next day. Some races held
+between mid-October and December 2026 are still missing. The
+<a href="https://github.com/vmatei2/pyrox-client/blob/main/CHANGELOG.md">changelog</a> lists the
+races added.</p>
 <p>That's the server side. The Python client also caches locally, on top of
 that: races and the manifest for 2 hours, a full season for 1 hour. If you're
 after this week's publish and it isn't showing up yet, don't wait out the TTL
