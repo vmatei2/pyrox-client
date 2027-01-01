@@ -14,13 +14,14 @@ agents, not a complete restatement of the source.
 1. Read the current overview, `AGENTS.md`, relevant `docs/`, and the real
    architecture-bearing source. Use `rg --files`, imports, entry points, and
    deployment configuration to navigate. Verify every durable claim in code.
-2. Update only `codewiki_docs/overview.md`. Keep it roughly 120–250 lines and
+2. Update only `codewiki_docs/overview.md`. Keep it under about 120 lines and
    include:
    - the system purpose and source-of-truth note;
    - one clear end-to-end Mermaid diagram;
    - deliverables, data/request paths, and component ownership;
    - stable domain/API contracts and important operational constraints;
-   - a "change this here" map and the essential test/deploy commands.
+   - a "where to change things" map. Test commands live in `AGENTS.md` and
+     operating procedures in `docs/maintainers/`; link to them.
 3. Link to detailed `docs/` or source files instead of copying them. Mark
    inference as inference. Do not record temporary worktree state, active
    investigations, exhaustive symbol lists, or findings that belong in an

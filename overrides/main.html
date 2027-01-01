@@ -1,17 +1,5 @@
 {% extends "base.html" %}
 
-{#- Pages that exist for maintainers, not for search. Kept out of the sitemap
-    (see sitemap.xml) and marked noindex so they stop diluting the site. -#}
-{% set noindex_prefixes = ["maintainers/", "adr/", "research/", "duckdb-stabilization"] %}
-{% set ns = namespace(internal=false) %}
-{% if page %}
-  {% for prefix in noindex_prefixes %}
-    {% if page.file.src_uri.startswith(prefix) %}
-      {% set ns.internal = true %}
-    {% endif %}
-  {% endfor %}
-{% endif %}
-
 {% block announce %}
   Download race results and look up any athlete's splits with the Python client.
   <a href="{{ 'quickstart/' | url }}">Get started →</a>
@@ -27,9 +15,6 @@
 {% endblock %}
 
 {% block extrahead %}
-  {% if ns.internal %}
-    <meta name="robots" content="noindex, follow">
-  {% endif %}
   {#- Social/preview metadata. Material emits title/description already; these
       complete the Open Graph and Twitter cards so shared links look right. -#}
   {% set title = config.site_name %}

@@ -122,10 +122,11 @@ extra:
 
 not_in_nav: |
   faq.md
-  duckdb-stabilization.md
+
+# For maintainers only: kept in the repository, never built into the site.
+exclude_docs: |
   adr/
   maintainers/
-  research/
 
 watch:
   - overrides
