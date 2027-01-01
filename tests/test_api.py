@@ -364,6 +364,20 @@ def test_healthcheck_lists_tables(tmp_path, monkeypatch):
     assert resp.status_code == 200
     data = resp.json()
     assert "race_results" in data["tables"]
+    assert data["artifact_sha256"] is None  # not installed by fetch_db
+
+
+def test_healthcheck_reports_the_verified_artifact(tmp_path, monkeypatch):
+    """The refresh workflow compares this sha256 with the one it promoted."""
+    db_path = tmp_path / "health.db"
+    _create_db(db_path).close()
+    stat = db_path.stat()
+    stamp = f"abc123 {stat.st_size}:{stat.st_mtime_ns}\n"
+    (tmp_path / "health.db.verified").write_text(stamp)
+
+    monkeypatch.setenv("PYROX_DUCKDB_PATH", str(db_path))
+
+    assert TestClient(api.app).get("/api/health").json()["artifact_sha256"] == "abc123"
 
 
 def test_search_endpoint_returns_races(tmp_path, monkeypatch):

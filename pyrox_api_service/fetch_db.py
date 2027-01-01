@@ -4,8 +4,9 @@ The hyrox_analysis repo builds the database and publishes it to S3 as an
 immutable object plus a candidate pointer. The pyrox-client refresh workflow
 promotes supported candidates to ``deploy-current.json``. This module downloads
 that production pointer, verifies the artifact checksum, and atomically swaps
-the file into place before the API starts. The service itself never builds or
-ingests data.
+the file into place before the API starts. If that fails, the service starts on
+the last verified artifact instead. The service itself never builds or ingests
+data.
 
 Run as a container entrypoint step:
 
@@ -21,6 +22,7 @@ from __future__ import annotations
 import hashlib
 import logging
 import os
+import shutil
 import time
 from dataclasses import dataclass
 from pathlib import Path
@@ -40,6 +42,9 @@ POINTER_URL_ENV = "PYROX_DB_POINTER_URL"
 DUCKDB_PATH_ENV = "PYROX_DUCKDB_PATH"
 
 _DOWNLOAD_TIMEOUT = httpx.Timeout(30.0, read=600.0)
+
+# Space left free on the volume after a download, for the stamp and DuckDB temp files.
+_FREE_SPACE_MARGIN_BYTES = 100 * 1024 * 1024
 
 
 class ArtifactFetchError(RuntimeError):
@@ -114,11 +119,27 @@ def _write_stamp(target: Path, pointer: ArtifactPointer) -> None:
     _stamp_path(target).write_text(f"{pointer.sha256} {_file_identity(target)}\n")
 
 
-def _stamp_matches(target: Path, pointer: ArtifactPointer) -> bool:
+def verified_sha256(target: Path) -> Optional[str]:
+    """Return the sha256 ``target`` was verified against, or None if it was not.
+
+    A file changed since verification no longer matches its stamp.
+    """
     stamp = _stamp_path(target)
     if not (target.exists() and stamp.exists()):
-        return False
-    return stamp.read_text().strip() == f"{pointer.sha256} {_file_identity(target)}"
+        return None
+    sha256, _, identity = stamp.read_text().strip().partition(" ")
+    return sha256 if identity == _file_identity(target) else None
+
+
+def _require_free_space(target: Path, size_bytes: int) -> None:
+    """Raise if ``target``'s volume cannot hold a second artifact beside the current one."""
+    free = shutil.disk_usage(target.parent).free
+    needed = size_bytes + _FREE_SPACE_MARGIN_BYTES
+    if free < needed:
+        raise ArtifactFetchError(
+            f"not enough disk space at {target.parent}: {needed} bytes needed, {free} free; "
+            "extend the volume"
+        )
 
 
 def fetch_artifact(
@@ -137,7 +158,7 @@ def fetch_artifact(
         pointer = parse_pointer(response.json())
 
         target = Path(target_path)
-        if _stamp_matches(target, pointer):
+        if verified_sha256(target) == pointer.sha256:
             logger.info("Local artifact stamp matches %s; skipping download", pointer.key)
             return pointer
         if target.exists() and sha256_file(target) == pointer.sha256:
@@ -148,13 +169,15 @@ def fetch_artifact(
         url = artifact_url(pointer_url, pointer.key)
         logger.info("Downloading %s (%s bytes)", url, pointer.size_bytes)
         tmp_target = target.with_name(target.name + ".download")
-        with http.stream("GET", url) as stream:
-            stream.raise_for_status()
-            with tmp_target.open("wb") as handle:
-                for chunk in stream.iter_bytes():
-                    handle.write(chunk)
-
+        tmp_target.unlink(missing_ok=True)  # left behind if a boot was killed mid-download
+        _require_free_space(target, pointer.size_bytes)
         try:
+            with http.stream("GET", url) as stream:
+                stream.raise_for_status()
+                with tmp_target.open("wb") as handle:
+                    for chunk in stream.iter_bytes():
+                        handle.write(chunk)
+
             actual_sha = sha256_file(tmp_target)
             if actual_sha != pointer.sha256:
                 raise ArtifactFetchError(
@@ -181,7 +204,16 @@ def main() -> None:
     )
     pointer_url = os.getenv(POINTER_URL_ENV, "").strip() or DEFAULT_POINTER_URL
     target = Path(os.getenv(DUCKDB_PATH_ENV, "").strip() or "pyrox_duckdb")
-    pointer = fetch_artifact(pointer_url, target)
+    try:
+        pointer = fetch_artifact(pointer_url, target)
+    except Exception:
+        # Old data beats no service. The refresh workflow compares the sha256 in
+        # /api/health with the one it promoted, so this still fails that run.
+        fallback_sha = verified_sha256(target)
+        if fallback_sha is None:
+            raise
+        logger.exception("Artifact refresh failed; serving the previous one, %s", fallback_sha)
+        return
     logger.info(
         "Serving artifact key=%s built_at=%s schema_version=%s",
         pointer.key,

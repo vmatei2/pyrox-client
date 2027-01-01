@@ -22,6 +22,10 @@ jobs:
       - name: Sync dependencies with uv
         run: uv sync --all-extras
 
+      # Used by the Refresh Data scripts under test; not in the uv image.
+      - name: Install jq
+        run: apt-get update -qq && apt-get install -y -qq jq
+
       - name: Run unit-tests
         run: uv run pytest -vv
 

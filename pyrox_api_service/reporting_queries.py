@@ -471,12 +471,14 @@ class ReportingQueries:
         """Return service health details for the configured DuckDB artifact.
 
         Output shape:
-            ``{"status": "ok", "database": <path>, "tables": [<name>, ...]}``.
+            ``{"status": "ok", "database": <path>, "artifact_sha256": <sha or None>,
+            "tables": [<name>, ...]}``.
         """
         runtime = self.runtime()
         return {
             "status": "ok",
             "database": runtime.database_path,
+            "artifact_sha256": runtime.artifact_sha256(),
             "tables": runtime.list_tables(),
         }
 
