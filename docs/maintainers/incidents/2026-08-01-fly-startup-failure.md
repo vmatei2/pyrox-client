@@ -82,6 +82,13 @@ Atomic artifact replacement also temporarily requires both the old and new
 database files. The current 3 GB Fly volume reached approximately 2.3 GB during
 the repair, leaving limited room for future artifact growth.
 
+**Update, 2027-01-01:** the volume filled up. The 2026-12-31 refresh needed room
+for a 1.50 GB and a 1.57 GB database together, so every boot failed with
+`OSError: [Errno 28] No space left on device` and the service was down for about
+13 hours. Extending the volume to 5 GB (`fly volumes extend <volume id> --size 5
+-a pyrox-api`) fixed it. The volume must hold two copies of the database, so
+extend it again before one copy reaches about 2.4 GB.
+
 ## Deferred automation: link the repositories
 
 The first automation step should be a pre-publication compatibility gate:
