@@ -3,6 +3,11 @@
 User-visible updates to the Python package, race data and reporting service.
 Data updates do not require a Python package upgrade unless stated otherwise.
 
+## 2027-01-01 — Five more Season 9 races
+
+- Added five 2026 races (Season 9) to the Python client, hosted API and MCP server: Barcelona (12,901 results), Gent (10,483), Paris (17,968), Stockholm (8,522) and Vancouver (11,262).
+- The hosted API and MCP server were offline from 18:54 UTC on 31 December to 08:06 UTC on 1 January. They are working again.
+
 ## 2026-12-30 — 2026 Helsinki results
 
 - Added 2026 Helsinki (Season 9) to the Python client, hosted API and MCP server: 3,672 results from Friday and Saturday. No results are published for Sunday yet.
