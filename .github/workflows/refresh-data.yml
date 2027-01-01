@@ -8,7 +8,7 @@ on:
   schedule:
     # 08:00 UTC Friday-Wednesday. The upstream run is weekly (12:00 UTC Tuesday), so
     # Wednesday promotes it; the other days find nothing new unless a race was
-    # collected by hand. Linked only by timing.
+    # collected by hand. The upstream run can also dispatch this once it publishes.
     - cron: "0 8 * * 5,6,0,1,2,3"
   workflow_dispatch:
 
