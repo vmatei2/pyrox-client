@@ -8,7 +8,7 @@ on:
   schedule:
     # 08:00 UTC Friday-Wednesday. The upstream run is weekly (12:00 UTC Tuesday), so
     # Wednesday promotes it; the other days find nothing new unless a race was
-    # collected by hand. Linked only by timing.
+    # collected by hand. The upstream run can also dispatch this once it publishes.
     - cron: "0 8 * * 5,6,0,1,2,3"
   workflow_dispatch:
 
@@ -76,6 +76,7 @@ jobs:
       # Upload the exact local JSON that was validated above, rather than
       # copying a potentially newer latest.json after the validation step.
       - name: Promote candidate pointer
+        id: promote
         if: steps.promotion.outputs.promote == 'true'
         run: |
           aws s3api put-object \
@@ -91,44 +92,27 @@ jobs:
 
       - name: Restart or wake Fly machines
         if: steps.promotion.outputs.promote == 'true'
-        run: |
-          machines="$(flyctl machines list --app "$FLY_APP" --json)"
-          if [ "$(jq 'length' <<< "$machines")" -eq 0 ]; then
-            echo "No Fly machines found for $FLY_APP" >&2
-            exit 1
-          fi
+        run: scripts/restart_fly_machines.sh
 
-          while IFS=$'\t' read -r machine_id machine_state; do
-            case "$machine_state" in
-              started)
-                flyctl machine restart "$machine_id" --app "$FLY_APP"
-                ;;
-              stopped)
-                flyctl machine start "$machine_id" --app "$FLY_APP"
-                ;;
-              *)
-                echo "Cannot refresh machine $machine_id in state $machine_state" >&2
-                exit 1
-                ;;
-            esac
-          done < <(jq -r '.[] | [.id, .state] | @tsv' <<< "$machines")
-
-      - name: Verify live API health
+      # The service falls back to its previous artifact when it cannot install the
+      # new one, so healthy is not enough: it must be serving the promoted sha256.
+      - name: Verify live API serves the new artifact
         if: steps.promotion.outputs.promote == 'true'
+        run: scripts/wait_for_api.sh 720 "$(jq -r .sha256 candidate-pointer.json)"
+
+      # The run stays red, and the next scheduled run tries the candidate again.
+      - name: Roll back to the previous artifact
+        if: failure() && steps.promote.outcome == 'success'
         run: |
-          deadline=$((SECONDS + 720))
-          until curl \
-            --fail \
-            --silent \
-            --show-error \
-            --max-time 20 \
-            "$HEALTH_URL" \
-            --output health.json \
-            && jq -e '.status == "ok"' health.json; do
-            if [ "$SECONDS" -ge "$deadline" ]; then
-              echo "API did not become healthy within 12 minutes" >&2
-              exit 1
-            fi
-            sleep 10
-          done
-          jq . health.json
+          aws s3api put-object \
+            --bucket "$S3_BUCKET" \
+            --key "$PRODUCTION_POINTER_KEY" \
+            --body production-pointer.json \
+            --content-type application/json \
+            --cache-control "no-cache, max-age=0, must-revalidate"
+          previous_sha="$(jq -r .sha256 production-pointer.json)"
+          # Nothing to restart if the service already fell back by itself.
+          if ! scripts/wait_for_api.sh 30 "$previous_sha"; then
+            scripts/restart_fly_machines.sh
+            scripts/wait_for_api.sh 720 "$previous_sha"
+          fi

@@ -7,12 +7,14 @@ artifact referenced by the consumer-owned production pointer.
 from __future__ import annotations
 
 import hashlib
+import shutil
 from pathlib import Path
 
 import httpx
 import pytest
 import respx
 
+from pyrox_api_service import fetch_db
 from pyrox_api_service.fetch_db import (
     DEFAULT_POINTER_URL,
     SUPPORTED_SCHEMA_VERSION,
@@ -21,10 +23,13 @@ from pyrox_api_service.fetch_db import (
     artifact_url,
     fetch_artifact,
     parse_pointer,
+    verified_sha256,
 )
 
 POINTER_URL = "https://cdn.example.com/db/deploy-current.json"
 DB_BYTES = b"duckdb artifact bytes"
+OLD_BYTES = b"previous artifact"
+ARTIFACT_URL = "https://cdn.example.com/db/pyrox_duckdb_20260709T123000Z.duckdb"
 
 
 def _pointer_payload(**overrides) -> dict:
@@ -176,3 +181,93 @@ def test_fetch_artifact_surfaces_pointer_http_errors(tmp_path: Path):
 
     with pytest.raises(httpx.HTTPStatusError):
         fetch_artifact(POINTER_URL, tmp_path / "pyrox_duckdb")
+
+
+def _install_previous(target: Path) -> str:
+    """Put a verified older artifact in place, as a past successful boot leaves it."""
+    target.write_bytes(OLD_BYTES)
+    sha256 = hashlib.sha256(OLD_BYTES).hexdigest()
+    fetch_db._write_stamp(target, parse_pointer(_pointer_payload(sha256=sha256)))
+    return sha256
+
+
+def _run_main(target: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("PYROX_DB_POINTER_URL", POINTER_URL)
+    monkeypatch.setenv("PYROX_DUCKDB_PATH", str(target))
+    fetch_db.main()
+
+
+def _set_free_space(monkeypatch: pytest.MonkeyPatch, free: int) -> None:
+    usage = shutil.disk_usage("/")._replace(free=free)
+    monkeypatch.setattr("pyrox_api_service.fetch_db.shutil.disk_usage", lambda _: usage)
+
+
+@respx.mock
+def test_full_disk_is_detected_before_downloading(tmp_path: Path, monkeypatch):
+    """The 2026-12-31 outage: the volume could not hold the old and new databases."""
+    target = tmp_path / "pyrox_duckdb"
+    previous_sha = _install_previous(target)
+    respx.get(POINTER_URL).respond(200, json=_pointer_payload())
+    artifact_route = respx.get(ARTIFACT_URL).respond(200, content=DB_BYTES)
+    _set_free_space(monkeypatch, len(DB_BYTES))
+
+    with pytest.raises(ArtifactFetchError, match="not enough disk space"):
+        fetch_artifact(POINTER_URL, target)
+    _run_main(target, monkeypatch)  # starts on the previous artifact
+
+    assert not artifact_route.called
+    assert target.read_bytes() == OLD_BYTES
+    assert verified_sha256(target) == previous_sha
+
+
+@respx.mock
+@pytest.mark.parametrize(
+    ("pointer", "artifact"),
+    [
+        (httpx.Response(503), httpx.Response(200, content=DB_BYTES)),
+        (httpx.Response(200, json=_pointer_payload()), httpx.Response(404)),
+        (httpx.Response(200, json=_pointer_payload()), httpx.Response(200, content=b"corrupt")),
+        (
+            httpx.Response(200, json=_pointer_payload(schema_version=SUPPORTED_SCHEMA_VERSION + 1)),
+            httpx.Response(200, content=DB_BYTES),
+        ),
+    ],
+)
+def test_main_serves_previous_artifact_when_refresh_fails(
+    pointer: httpx.Response, artifact: httpx.Response, tmp_path: Path, monkeypatch
+):
+    target = tmp_path / "pyrox_duckdb"
+    previous_sha = _install_previous(target)
+    respx.get(POINTER_URL).mock(return_value=pointer)
+    respx.get(ARTIFACT_URL).mock(return_value=artifact)
+
+    _run_main(target, monkeypatch)
+
+    assert target.read_bytes() == OLD_BYTES
+    assert verified_sha256(target) == previous_sha
+    assert not (tmp_path / "pyrox_duckdb.download").exists()
+
+
+@respx.mock
+def test_main_fails_without_a_verified_previous_artifact(tmp_path: Path, monkeypatch):
+    target = tmp_path / "pyrox_duckdb"
+    _install_previous(target)
+    target.write_bytes(b"changed since it was verified")
+    respx.get(POINTER_URL).respond(503)
+
+    with pytest.raises(httpx.HTTPStatusError):
+        _run_main(target, monkeypatch)
+
+
+@respx.mock
+def test_partial_download_from_a_killed_boot_is_removed_first(tmp_path: Path, monkeypatch):
+    target = tmp_path / "pyrox_duckdb"
+    partial = tmp_path / "pyrox_duckdb.download"
+    partial.write_bytes(b"partial")
+    respx.get(POINTER_URL).respond(200, json=_pointer_payload())
+    _set_free_space(monkeypatch, 0)
+
+    with pytest.raises(ArtifactFetchError, match="not enough disk space"):
+        fetch_artifact(POINTER_URL, target)
+
+    assert not partial.exists()

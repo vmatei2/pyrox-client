@@ -19,6 +19,8 @@ try:  # Prefer installed package imports.
 except ModuleNotFoundError:  # pragma: no cover - direct repository execution fallback
     from src.pyrox.reporting import ReportingClient
 
+from pyrox_api_service.fetch_db import verified_sha256
+
 
 DEFAULT_DB_PATH = "pyrox_duckdb"
 DUCKDB_PATH_ENV = "PYROX_DUCKDB_PATH"
@@ -89,6 +91,10 @@ class DuckDBRuntime:
         the file read-only.
         """
         return self.reporting_client()._ensure_connection()
+
+    def artifact_sha256(self) -> Optional[str]:
+        """Return the sha256 ``fetch_db`` verified for this artifact, if it did."""
+        return verified_sha256(Path(self.database_path))
 
     def list_tables(self) -> list[str]:
         """Return table names visible in the configured DuckDB artifact."""

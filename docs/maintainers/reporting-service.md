@@ -94,11 +94,22 @@ candidate and `deploy-current.json` directly from S3. It validates both with
 the consumer's pointer parser and exits without touching Fly when their SHA-256
 values match. For a supported new candidate, it writes the exact validated JSON
 to `deploy-current.json`, then restarts or wakes the Fly machine and waits up to
-12 minutes for `/api/health`. The workflow can also be dispatched manually for
-an out-of-cycle backfill.
+12 minutes for `/api/health` to report the promoted `artifact_sha256`. The
+workflow can also be dispatched by hand, or by the producer once it publishes.
+
+If the new artifact is not live in time, the workflow puts the previous pointer
+back, restarts the machine if it is not already serving that artifact, and ends
+red. The next scheduled run tries the candidate again. To see why it failed, read
+the boot log for `Artifact refresh failed`:
+
+```bash
+fly logs -a pyrox-api --no-tail
+```
 
 `pyrox_api_service/fetch_db.py` reads only the production pointer, verifies the
-artifact's SHA-256, and swaps it into place on container boot. Code deploys are
+artifact's SHA-256, and swaps it into place on container boot. It checks first that
+the volume can hold the new artifact beside the current one. If any step fails, the
+service starts on the last artifact it verified. Code deploys are
 handled separately by `.github/workflows/deploy.yml`. To roll data back,
 repoint `deploy-current.json` at an earlier immutable artifact and refresh the
 Fly machine; do not change the producer-owned `latest.json` from this repo.

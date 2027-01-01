@@ -89,6 +89,10 @@ for a 1.50 GB and a 1.57 GB database together, so every boot failed with
 -a pyrox-api`) fixed it. The volume must hold two copies of the database, so
 extend it again before one copy reaches about 2.4 GB.
 
+Since this update, a refresh that does not fit leaves the service running on the
+previous database and fails the Refresh Data run, instead of stopping the API. See
+the [data flow](../reporting-service.md#data-flow).
+
 ## Deferred automation: link the repositories
 
 The first automation step should be a pre-publication compatibility gate:

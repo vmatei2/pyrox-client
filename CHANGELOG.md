@@ -7,6 +7,7 @@ Data updates do not require a Python package upgrade unless stated otherwise.
 
 - Added five 2026 races (Season 9) to the Python client, hosted API and MCP server: Barcelona (12,901 results), Gent (10,483), Paris (17,968), Stockholm (8,522) and Vancouver (11,262).
 - The hosted API and MCP server were offline from 18:54 UTC on 31 December to 08:06 UTC on 1 January. They are working again.
+- If a data update fails, the hosted API and MCP server now stay online with the previous data. `/api/health` also reports which data file is live (`artifact_sha256`).
 
 ## 2026-12-30 — 2026 Helsinki results
 

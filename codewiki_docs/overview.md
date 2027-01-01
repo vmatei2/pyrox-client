@@ -81,7 +81,8 @@ changed candidate and copies that exact JSON to the consumer-owned
 `deploy-current.json` pointer before refreshing Fly. On service boot,
 [`fetch_db.py`](../pyrox_api_service/fetch_db.py) downloads only the production
 pointer's artifact, checks its schema version and SHA-256, then atomically
-installs it at `PYROX_DUCKDB_PATH`.
+installs it at `PYROX_DUCKDB_PATH`. If any of that fails, the service starts on the
+last artifact it verified.
 
 ## Runtime paths
 
@@ -160,7 +161,8 @@ values change with the dataset; agents discover them with `list_filters`.
 - `latest.json` is producer-owned candidate state; `deploy-current.json` is the
   consumer-owned live contract. The daily 08:00 UTC refresh workflow promotes
   only a changed pointer accepted by this service's schema-version guard, then
-  requires the restarted or awakened API to pass `/api/health`.
+  requires the restarted or awakened API to report the promoted SHA-256 in
+  `/api/health`. Otherwise it restores the previous pointer and the run fails.
 - `PYROX_MCP_ALLOWED_HOSTS` enables MCP Host/Origin validation. It is
   intentionally unset for the public Fly endpoint because browser/Electron
   connectors send Origin headers and the service is already public,
@@ -199,7 +201,7 @@ automatically only when backend/package code, `Dockerfile`, `fly.toml`,
 `pyproject.toml`, or that workflow changes. Documentation-only commits do not trigger the API deploy. Tagged `v*` commits build and publish the
 Python package to PyPI. The daily refresh workflow promotes a supported
 candidate pointer after the upstream data publish, refreshes every Fly machine,
-and waits for the live health check. Its manual trigger handles out-of-cycle
+waits for the live API to serve it, and rolls back if it does not. Its manual trigger handles out-of-cycle
 backfills.
 
 ## Maintaining this map
