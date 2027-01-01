@@ -1,11 +1,9 @@
-# Maintainer Docs
+# Maintainer docs
 
-Operational documentation for people maintaining this repository.
+For people maintaining this repository. These pages are not published on the
+docs site.
 
-- Release workflow: `docs/maintainers/release.md`
-- Reporting service and UI workflows: `docs/maintainers/reporting-service.md`
-- Pyrox MCP launch plan: `docs/maintainers/mcp-launch-plan.md`
-- Incidents: `docs/maintainers/incidents/`
-
-These docs are intentionally repository-focused and may include commands that are
-not relevant to package users.
+- [Release workflow](release.md)
+- [Reporting service](reporting-service.md): data flow, deployment, and configuration
+- [Adding MCP tools](adding-mcp-tools.md)
+- [Design decision: MCP over the HTTP reporting service](../adr/0001-mcp-over-http-reporting-service.md)

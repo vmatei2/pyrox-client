@@ -41,7 +41,8 @@ doesn't expose arbitrary SQL or bulk row exports.
 - **Cohort**: the reference population for rankings, distributions, percentiles
 - **Distribution**: histogram bins plus summary stats for a metric in a cohort
 
-Divisions are `open`, `pro`, `doubles`, `pro_doubles`, `relay`, `adaptive`.
+Divisions are `open`, `pro`, `doubles`, `pro_doubles`, `relay`, `adaptive`,
+`elite`, `elite_doubles`, `challenger` and `challenger_doubles`.
 Pyrox doesn't pool them by default because they aren't directly comparable.
 Seasons, locations and age groups change with the dataset, so discover them with
 `list_filters` rather than assuming.

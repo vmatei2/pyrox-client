@@ -109,8 +109,16 @@ fly logs -a pyrox-api --no-tail
 `pyrox_api_service/fetch_db.py` reads only the production pointer, verifies the
 artifact's SHA-256, and swaps it into place on container boot. It checks first that
 the volume can hold the new artifact beside the current one. If any step fails, the
-service starts on the last artifact it verified. Code deploys are
-handled separately by `.github/workflows/deploy.yml`. To roll data back,
+service starts on the last artifact it verified.
+
+The Fly volume must hold two copies of the database. It is 5 GB, so extend it
+before one copy reaches about 2.4 GB:
+
+```bash
+fly volumes extend <volume id> --size <GB> -a pyrox-api
+```
+
+Code deploys are handled separately by `.github/workflows/deploy.yml`. To roll data back,
 repoint `deploy-current.json` at an earlier immutable artifact and refresh the
 Fly machine; do not change the producer-owned `latest.json` from this repo.
 
