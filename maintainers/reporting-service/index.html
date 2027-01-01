@@ -1207,22 +1207,30 @@ candidate and <code>deploy-current.json</code> directly from S3. It validates bo
 the consumer's pointer parser and exits without touching Fly when their SHA-256
 values match. For a supported new candidate, it writes the exact validated JSON
 to <code>deploy-current.json</code>, then restarts or wakes the Fly machine and waits up to
-12 minutes for <code>/api/health</code>. The workflow can also be dispatched manually for
-an out-of-cycle backfill.</p>
+12 minutes for <code>/api/health</code> to report the promoted <code>artifact_sha256</code>. The
+workflow can also be dispatched by hand, or by the producer once it publishes.</p>
+<p>If the new artifact is not live in time, the workflow puts the previous pointer
+back, restarts the machine if it is not already serving that artifact, and ends
+red. The next scheduled run tries the candidate again. To see why it failed, read
+the boot log for <code>Artifact refresh failed</code>:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>fly<span class="w"> </span>logs<span class="w"> </span>-a<span class="w"> </span>pyrox-api<span class="w"> </span>--no-tail
+</span></code></pre></div>
 <p><code>pyrox_api_service/fetch_db.py</code> reads only the production pointer, verifies the
-artifact's SHA-256, and swaps it into place on container boot. Code deploys are
+artifact's SHA-256, and swaps it into place on container boot. It checks first that
+the volume can hold the new artifact beside the current one. If any step fails, the
+service starts on the last artifact it verified. Code deploys are
 handled separately by <code>.github/workflows/deploy.yml</code>. To roll data back,
 repoint <code>deploy-current.json</code> at an earlier immutable artifact and refresh the
 Fly machine; do not change the producer-owned <code>latest.json</code> from this repo.</p>
 <h2 id="backend-local-run">Backend: Local Run<a class="headerlink" href="#backend-local-run" title="Permanent link">&para;</a></h2>
 <p>From repository root:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>uv<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>-e<span class="w"> </span><span class="s2">&quot;.[api]&quot;</span>
-</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="nb">export</span><span class="w"> </span><span class="nv">PYROX_DUCKDB_PATH</span><span class="o">=</span>pyrox_duckdb
-</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>python<span class="w"> </span>-m<span class="w"> </span>pyrox_api_service.fetch_db<span class="w">  </span><span class="c1"># download the published DuckDB artifact</span>
-</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>uvicorn<span class="w"> </span>pyrox_api_service.app:app<span class="w"> </span>--reload<span class="w"> </span>--port<span class="w"> </span><span class="m">8000</span>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>uv<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>-e<span class="w"> </span><span class="s2">&quot;.[api]&quot;</span>
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="nb">export</span><span class="w"> </span><span class="nv">PYROX_DUCKDB_PATH</span><span class="o">=</span>pyrox_duckdb
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>python<span class="w"> </span>-m<span class="w"> </span>pyrox_api_service.fetch_db<span class="w">  </span><span class="c1"># download the published DuckDB artifact</span>
+</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>uvicorn<span class="w"> </span>pyrox_api_service.app:app<span class="w"> </span>--reload<span class="w"> </span>--port<span class="w"> </span><span class="m">8000</span>
 </span></code></pre></div>
 <p>Health check:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>curl<span class="w"> </span>http://localhost:8000/api/health
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>curl<span class="w"> </span>http://localhost:8000/api/health
 </span></code></pre></div>
 <h2 id="docker-and-flyio-notes">Docker and Fly.io Notes<a class="headerlink" href="#docker-and-flyio-notes" title="Permanent link">&para;</a></h2>
 <ul>

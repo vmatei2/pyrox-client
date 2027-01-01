@@ -1242,6 +1242,9 @@ for a 1.50 GB and a 1.57 GB database together, so every boot failed with
 13 hours. Extending the volume to 5 GB (<code>fly volumes extend &lt;volume id&gt; --size 5
 -a pyrox-api</code>) fixed it. The volume must hold two copies of the database, so
 extend it again before one copy reaches about 2.4 GB.</p>
+<p>Since this update, a refresh that does not fit leaves the service running on the
+previous database and fails the Refresh Data run, instead of stopping the API. See
+the <a href="../../reporting-service/#data-flow">data flow</a>.</p>
 <h2 id="deferred-automation-link-the-repositories">Deferred automation: link the repositories<a class="headerlink" href="#deferred-automation-link-the-repositories" title="Permanent link">&para;</a></h2>
 <p>The first automation step should be a pre-publication compatibility gate:</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>hyrox_analysis builds candidate DuckDB
